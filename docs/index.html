@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>SubLedger — Sub-Contractor Work-Order Tracker · Open MSME</title>
+<meta name="description" content="A free, single-binary tool for builders and main contractors in India and the Philippines: issue sub-contractor work orders with the rate fixed and snapshotted onto every measurement, keep advances in their own account, model retention as withheld, released and forfeited, and produce a settlement statement where every figure is traceable to the lines behind it.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> SubLedger <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Construction &amp; contracting · India and the Philippines</p>
+    <h1>Sub-contractor work orders, advances, retention and settlement</h1>
+    <p class="lede">A small site runs on verbal rates. Steel, shuttering, plastering and plumbing are given out to petty contractors on a figure agreed standing in the dust; cash goes out as advances against work nobody has measured yet; five per cent is held back from every bill. Six months later nobody can say what is owed to whom — and the people at the thin end of that are the least able to absorb an error. This makes the work order the written record and derives every balance from it.</p>
+    <div class="who">
+      <span class="pill">Builders, main contractors, site offices</span>
+      <span class="pill reg">TDS s. 194C (IN) · EWT per RR 2-98 (PH) — hooks only, no rates</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+    <p>Five things, and it refuses to do several others.</p>
+
+    <p><strong>It writes the rate down and then freezes it.</strong> A work order is issued once: the scope in your own words, each item with its unit and the rate agreed for it, and the retention withheld from every bill under it. It is never edited and never deleted. When work is measured, the rate <em>in force on the day the work was done</em> is copied onto that measurement, along with the unit and the retention rate, and the amount is computed there and then. A rate revised in September applies from September forward and cannot reach back into June. This is the whole point: a verbal rate is one that two people remember differently a month later, and writing it down only helps if what was written down cannot afterwards be changed.</p>
+
+    <p><strong>It keeps advances in their own account.</strong> An advance is not a payment for work. It is your money in the contractor's pocket, recoverable whether or not anything is ever measured. The two balances are kept apart and each reconciles on its own, so a settlement statement can say what was advanced, what was earned, what was retained and what is due, as four separate facts rather than one number nobody can explain.</p>
+
+    <p><strong>It models retention as three things, not one.</strong> Retention <em>withheld</em> from a bill is the contractor's money, owed to him later. Retention <em>released</em> is released on a stated event — and the order will not accept a retention rate at all unless you say what that event is, because money held back with no stated release event is money taken. Retention <em>forfeited</em> is money the contractor will not see, and it never becomes payable. A work order can be closed with retention still held — that is the normal case, not an error — and the statement says so rather than reading as finished.</p>
+
+    <p><strong>It derives every balance by replaying the entries.</strong> There is no stored total anywhere in the data file. Work orders, measurements, advances and payments are append-only; a correction is a new entry that references and cancels the original, carries a reason, and leaves both visible. The arithmetic runs again on every read, so the figure on screen is a function of the lines and of nothing else. A test asserts that the serialised ledger contains no field whose name looks like a balance, at any depth, so that adding a cached total breaks the build.</p>
+
+    <p><strong>It says "nothing measured" when nothing has been measured.</strong> Not "₹0.00 due". To a contractor standing at the site office those are completely different statements, and the second one tells him his work came to nothing. Every outcome this tool produces is a word before it is a figure: <code>nothing-measured</code>, <code>payable</code>, <code>recovery</code>, <code>nothing-due</code>, <code>settled</code>.</p>
+
+    <h2>Who it's for</h2>
+    <p>Builders and main contractors on small and medium sites in <strong>India</strong> and the <strong>Philippines</strong> — the ones running three to thirty petty contractors with no quantity surveyor, where the person who agrees the rate is also the person pouring the slab. It is equally for the site clerk who has to hand a settlement statement to somebody who cannot read a spreadsheet and will want every figure explained.</p>
+
+    <h2>A worked example</h2>
+    <p>Work order <strong>WO-21</strong> to Mahesh Kumar (SC-04), shuttering. Retention five per cent of every bill, released when the slab is de-shuttered and accepted by the site engineer. Two items: shuttering to the slab soffit at <strong>₹240.50 the square metre</strong>, 200 sqm ordered; shuttering to beam sides at ₹310.00 the square metre, 80 sqm ordered.</p>
+    <p>Over six weeks, three cash advances totalling <strong>₹60,000.00</strong> go out, signed for in the site book. On 10 June, <strong>120 sqm</strong> of the slab soffit is measured and accepted.</p>
+<pre>Work measured            120 sqm x ₹240.50   =  ₹28,860.00
+less retention withheld  5% of ₹28,860.00    =   ₹1,443.00
+                                                ───────────
+Certified for payment                           ₹27,417.00
+less advance recovered                          ₹27,417.00
+                                                ───────────
+Balance on the work account                          ₹0.00
+less advance outstanding   ₹60,000 − ₹27,417  =  ₹32,583.00
+                                                ───────────
+Net position                                   −₹32,583.00</pre>
+    <p>The statement does <strong>not</strong> print that minus sign and leave it there. It says:</p>
+    <blockquote class="note"><p><strong>Nothing is payable on work order WO-21. ₹32,583.00 is recoverable from the contractor.</strong></p>
+    <p>This is money owed to you, not a payment. ₹60,000.00 was advanced against ₹28,860.00 of measured work; ₹27,417.00 of the advance has been recovered, which leaves ₹32,583.00 outstanding and more than the measured work covers. Recover it against further measured work under a live order, or collect it. Do not post it as a payment: a recovery entered as a negative payment is how a contractor comes to be shown as having been paid money he never received.</p>
+    <p>₹1,443.00 of retention is still held. Releasing it on the stated event (de-shuttering complete and the slab accepted by the site engineer) would bring the amount recoverable down to ₹31,140.00.</p></blockquote>
+    <p>Item B — the beam sides — reads <em>nothing measured</em>, and the statement names it: <q>Item B (80 ordered) has nothing measured against it. It contributes nothing to the figures above because no work under it has been measured, not because it came to nought.</q></p>
+
+    <h3>And what a later rate change does to it</h3>
+    <p>Suppose steel props get dearer and on 1 September the slab-soffit rate is revised to ₹265.00. The revision is an entry with a reason and an effective date; the order itself is untouched.</p>
+<pre>June   120 sqm, measured at the snapshotted ₹240.50  =  ₹28,860.00   ← does not move
+Sept    40 sqm, measured at the revised     ₹265.00  =  ₹10,600.00</pre>
+    <p>Work measured on 31 August but written up on 15 September is still taken at ₹240.50, because the rate that applies is the one in force on the day the work was done. The write-up lag — fifteen days here — is recorded on the line and shown, not hidden.</p>
+
+    <h2>The rules it implements</h2>
+    <p><strong>This tool ships no statutory rate, no threshold and no deadline.</strong> That is a deliberate limit, not an omission. What follows is everything it has to say about the law.</p>
+
+    <h3>Tax withheld at source on a payout</h3>
+    <p>Two real provisions are named in the tool so you know what to look up. Neither carries a figure.</p>
+    <ul>
+      <li><strong>India — section 194C of the Income-tax Act, 1961</strong>, deduction of tax at source on payments to contractors. This is the section a payment to a building sub-contractor is normally deducted under. The tool ships <strong>no rate and no threshold</strong> for it: both depend on the status of the payee, on whether a permanent account number was furnished, and on the finance legislation of the year.</li>
+      <li><strong>Philippines — expanded withholding tax</strong> on income payments to contractors, under the National Internal Revenue Code as implemented by <strong>Revenue Regulations No. 2-98, as amended</strong>. RR 2-98 is the regulation that governs creditable withholding at source and it has been amended many times. The tool ships no rate and no threshold for it either. The certificate you issue against what you withhold is <strong>BIR Form 2307</strong>.</li>
+    </ul>
+    <p>You type the rate, the per-payment threshold and the threshold for the year, and a note saying where you got them. The tool prices your figures, and every line it produces says the figures are yours and tells you to check the current rules. <strong>Until you tick “I have checked the rate and the threshold against the current rules”, with a source, every settlement statement is stamped DRAFT and cannot be marked final.</strong> An unverified figure is a structural block here, not a footnote at the bottom of a page.</p>
+
+    <h3>Retention</h3>
+    <p>Retention on a sub-contract is a <em>contractual</em> term, not a statutory one: whatever the two of you agreed, which is why the tool asks you for the percentage and for the event that releases it rather than offering a figure. The only rule it enforces is its own: you cannot withhold without stating what releases it, and released and forfeited are not the same thing.</p>
+
+    <h3>What it deliberately does not decide</h3>
+    <p>It does not tell you whether a payee is a “contractor”, whether a payment is in scope, which section applies, or what you must file. It produces a statement of what you owe and a record of why, which is the thing nobody on a small site has.</p>
+
+    <h2>Four tools, one job between them</h2>
+    <p>This tool owns sub-contractor work orders, advances, retention and settlement, and nothing else. Three companions own the neighbouring pieces, and SubLedger does not reimplement any of them:</p>
+<pre>Before the order — pricing the work
+  QuickQuote — Contractor Quotation Builder
+  https://sreenivas-sadhu-prabhakara.github.io/quickquote-contractor-quotation-builder/
+
+Recording the measurements — nos x L x B x D, abstracted to quantities
+  DigiMB — Digital Measurement Book
+  https://sreenivas-sadhu-prabhakara.github.io/digimb-digital-measurement-book/
+
+Which TDS section, and which rate when there is no PAN
+  TDS section &amp; rate picker (PAN / s.206AA / s.206AB)
+  https://sreenivas-sadhu-prabhakara.github.io/tds-section-rate-picker-pan-206ab/
+
+The certificate for what you withheld, in the Philippines
+  BIR 2307 withholding tracker
+  https://sreenivas-sadhu-prabhakara.github.io/bir-2307-withholding-tracker/</pre>
+    <p>The seam is clean: a measurement book abstracts a measurement into a quantity; SubLedger takes that quantity, prices it at the rate frozen on the work order, and carries it through retention and advances to a settlement statement. SubLedger records the quantity measured against a priced item — it is not a measurement book and does not hold your dimensions.</p>
+
+    <h2>Install &amp; run</h2>
+    <p>One binary, nothing outside the Go standard library. With Go 1.25 or later:</p>
+<pre># build it once, then run the binary anywhere
+go build -o subledger .
+./subledger
+
+# or run it straight from the source directory
+go run .
+
+# choose a different port or data file
+./subledger -addr 127.0.0.1:8137 -data ~/jobs/plot-14/subledger.json
+
+# run the tests
+go test ./...</pre>
+    <p>Then open <code>http://127.0.0.1:8080/</code>. It binds to the loopback address, so it is not reachable from your network unless you deliberately change <code>-addr</code>.</p>
+    <p>Start under <strong>Contractors</strong>, then <strong>Issue a work order</strong>. The order is the record; nothing can be posted against a contractor without one, which is the point rather than a restriction — an advance handed over against no written order is exactly the problem this tool exists to end.</p>
+
+    <h2>What it stores</h2>
+    <p>One JSON file, at the path given by <code>-data</code>, printed when the tool starts and shown in the interface. It holds your contractors, your orders, and every line posted under them. It is written with owner-only permissions (0600) and written atomically — to a temporary file in the same directory, then renamed into place — so an interrupted write cannot corrupt what you already had. Back it up by copying that one file.</p>
+    <p><strong>The file is readable by whoever can read that file on that machine, and by nobody else.</strong> It records what petty contractors were paid. A PAN or TIN, if you enter one, stays in that file: it is never written to a log and never appears in the name of an export. The export filenames are fixed and carry no identifier.</p>
+    <p>Nothing leaves your machine. The interface is embedded in the binary, the tool binds to loopback, and it makes <strong>no outbound network call of any kind</strong> — no account, no telemetry, no analytics, no update check, no third-party script or font, and no connection to any tax portal or banking system.</p>
+    <p>A data file that will not parse stops the tool rather than being silently replaced with an empty one. <em>No contractor is owed anything</em> is the most dangerous sentence this tool could print, so it refuses to print it by accident.</p>
+
+    <h2>Features</h2>
+    <div class="featgrid">
+      <div class="feat">
+        <h3>The rate, frozen</h3>
+        <p>The rate and unit are fixed when the order is issued and copied onto every measurement taken under it. A revision applies from its own date forward and carries a reason. A test proves that revising a rate leaves earlier earnings untouched.</p>
+      </div>
+      <div class="feat">
+        <h3>Advances in their own account</h3>
+        <p>Advanced, recovered, outstanding — and how much of the outstanding advance the measured work actually covers. An advance never touches the earned or paid balances.</p>
+      </div>
+      <div class="feat">
+        <h3>Retention, three ways</h3>
+        <p>Withheld per bill at the order's own rate, released on a stated event, forfeited and gone. A release larger than what is held is refused, naming the shortfall.</p>
+      </div>
+      <div class="feat">
+        <h3>A recovery that reads as a recovery</h3>
+        <p>When advances exceed measured work the statement says so in words — money owed to you, not a payment — rather than printing a negative figure for somebody to misread.</p>
+      </div>
+      <div class="feat">
+        <h3>Every figure traceable</h3>
+        <p>Each line of the statement carries the sequence numbers of the entries behind it, so any total can be walked back to the measurements and advances that produced it.</p>
+      </div>
+      <div class="feat">
+        <h3>Append-only, with corrections</h3>
+        <p>No edit path and no delete path anywhere. A mistake is reversed by an entry that names the line it cancels and says why; both stay in the book. Reversing a bill reverses its retention to the paisa.</p>
+      </div>
+      <div class="feat">
+        <h3>Money in whole paise</h3>
+        <p>Every rate, extension, retention and balance is an integer count of the smallest coin. Rounding is half away from zero — stated, tested, and symmetric so a reversal cancels exactly.</p>
+      </div>
+      <div class="feat">
+        <h3>Nothing measured ≠ nothing due</h3>
+        <p>An unmeasured order, an unmeasured item and an over-measured item each read as themselves. An empty result never renders as an all-clear.</p>
+      </div>
+      <div class="feat">
+        <h3>Spreadsheet out</h3>
+        <p>The whole ledger as one CSV, with the snapshotted rate and the derived retention on every line, and a settlement statement as its own file. Both layouts are this tool's own and say so.</p>
+      </div>
+    </div>
+
+    <h2>Scope and accuracy — what it does not do</h2>
+    <details class="assumptions" open>
+      <summary>Read this before you rely on anything here</summary>
+      <p><strong>No statutory rate, threshold or deadline is shipped.</strong> Not for TDS, not for EWT, not for anything. Every such figure is yours to enter, yours to source, and yours to confirm — and while it is unconfirmed the statement is stamped DRAFT.</p>
+      <p><strong>It files nothing and submits nothing.</strong> There is no connection to the Income-tax portal, to the BIR, to a bank or to any other system. It prepares a statement; you act on it.</p>
+      <p><strong>It is not a measurement book.</strong> It records the quantity measured against a priced item, not the dimensions behind it. For nos × L × B × D, abstracting, page locking and the MB itself, use DigiMB.</p>
+      <p><strong>It does not price work.</strong> Rate build-ups, work packages and quotations belong to QuickQuote. SubLedger records the rate you agreed, whatever it is.</p>
+      <p><strong>It does not decide which section or rate applies.</strong> The PAN / s. 206AA / s. 206AB question has its own tool; this one links to it rather than duplicating thresholds that would then be wrong in two places.</p>
+      <p><strong>The two CSV layouts are this tool's own working layouts.</strong> Neither is a prescribed form or a statutory register. Check anything you intend to file against the current prescribed form.</p>
+      <p><strong>Retention is a contract term and the tool asserts nothing about it</strong> beyond refusing to withhold money without a stated release event.</p>
+      <p><strong>It knows only what you typed in.</strong> A measurement nobody wrote up is a measurement this tool cannot see, and the statement says it has seen none rather than implying there was none to see. The write-up window — a month by default — is the tool's own convention and is yours to change; widening it is a recorded decision rather than an assumption.</p>
+      <p><strong>It is not a labour-law or wage-register tool.</strong> Minimum wages, muster rolls, attendance, EPF and SSS have nothing to do with this file. A petty contractor is a contractor here, not an employee, and this tool takes no position on whether that is the right characterisation for your arrangement — a question with real consequences that only your own adviser can answer on your facts.</p>
+    </details>
+
+    <div class="note">
+      <p>This is a record-keeping aid for a builder's own accounts. It is not legal, tax or accounting advice, it is not a filing service, and it makes nobody compliant with anything. Confirm every rate, threshold and obligation with your own adviser or the authority concerned before acting on it.</p>
+    </div>
+
+    <p class="assumptions">Part of <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME</a> — free, open-source tools for micro and small businesses in India and the Philippines. MIT licensed.</p>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>

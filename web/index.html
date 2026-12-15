@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>SubLedger — Sub-Contractor Work Orders · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> SubLedger <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your ledger is stored"></span>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Construction &amp; contracting · India and the Philippines</p>
+    <h1>Sub-contractor work orders, advances, retention and settlement</h1>
+    <p class="lede">Petty contractors work on rates agreed out loud, take cash advances against work nobody has measured yet, and have five per cent held back from every bill. This makes the work order the written record, keeps advances in their own account, and derives every balance by replaying the entries — so a rate changed in July cannot rewrite what was earned in May.</p>
+    <div class="who">
+      <span class="pill">Builders, main contractors, site offices</span>
+      <span class="pill reg">TDS s.194C (IN) · EWT per RR 2-98 (PH) — rates are yours to enter</span>
+      <span class="pill">Runs on your machine, append-only</span>
+    </div>
+  </section>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="panel" aria-pressed="true">Who is owed what</button>
+    <button type="button" data-tab="statement" aria-pressed="false">Settlement statement</button>
+    <button type="button" data-tab="post" aria-pressed="false">Post a line</button>
+    <button type="button" data-tab="issue" aria-pressed="false">Issue a work order</button>
+    <button type="button" data-tab="people" aria-pressed="false">Contractors</button>
+    <button type="button" data-tab="settings" aria-pressed="false">Settings &amp; withholding</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- ───────── panel ───────── -->
+  <section class="card panel" id="panel-panel">
+    <h2>Every work order, worst news first</h2>
+    <div id="board"></div>
+    <p class="note">These figures are derived by replaying the ledger. There is no stored balance in the data file: post a line and every total here is recomputed from the entries. <strong>“Nothing measured” and “nothing due” are different answers</strong> and this board never shows one for the other.</p>
+  </section>
+
+  <!-- ───────── settlement ───────── -->
+  <section class="card panel" id="panel-statement" hidden>
+    <h2>Settlement statement</h2>
+    <div class="row2">
+      <div class="field">
+        <label for="st-order">Work order</label>
+        <select id="st-order"></select>
+      </div>
+      <div class="field">
+        <label for="st-asof">As at <span class="hint">leave at today, or look back</span></label>
+        <div class="inp"><input type="date" id="st-asof"></div>
+      </div>
+    </div>
+    <div id="statement"></div>
+  </section>
+
+  <!-- ───────── post a line ───────── -->
+  <section class="card panel" id="panel-post" hidden>
+    <h2>Post a line</h2>
+    <p class="note">Nothing posted here can ever be edited or deleted. A mistake is corrected by reversing the line and posting the right one, and the ledger keeps both.</p>
+    <form id="entry-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="e-order">Work order</label>
+          <select id="e-order" required></select>
+        </div>
+        <div class="field">
+          <label for="e-kind">What is this line?</label>
+          <select id="e-kind" required></select>
+        </div>
+      </div>
+      <p class="kindnote" id="e-kindnote"></p>
+      <div class="row2">
+        <div class="field" id="f-item" hidden>
+          <label for="e-item">Item of the work order</label>
+          <select id="e-item"></select>
+        </div>
+        <div class="field" id="f-qty" hidden>
+          <label for="e-qty">Quantity measured <span class="hint" id="e-qty-unit"></span></label>
+          <div class="inp"><input type="text" id="e-qty" inputmode="decimal" placeholder="120"></div>
+        </div>
+      </div>
+      <p class="ratebox" id="e-ratebox" hidden></p>
+      <div class="row2">
+        <div class="field" id="f-amount">
+          <label for="e-amount">Amount <span class="hint" id="e-amount-hint"></span></label>
+          <div class="inp has-pre"><span class="pre" id="e-amount-sym">₹</span><input type="text" id="e-amount" inputmode="decimal" placeholder="15000.00"></div>
+        </div>
+        <div class="field" id="f-rate" hidden>
+          <label for="e-rate">New rate <span class="hint">applies from the date below, forward only</span></label>
+          <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="e-rate" inputmode="decimal" placeholder="265.00"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="e-on">Date it happened <span class="hint">not the day you are typing it</span></label>
+          <div class="inp"><input type="date" id="e-on" required></div>
+        </div>
+        <div class="field" id="f-ref" hidden>
+          <label for="e-ref">Reference or receipt <span class="hint">cheque or UPI number, “signed in the site book”</span></label>
+          <input type="text" id="e-ref">
+        </div>
+      </div>
+      <div class="field" id="f-event" hidden>
+        <label for="e-event">The event this rests on <span class="hint">what happened, in your own words</span></label>
+        <input type="text" id="e-event" placeholder="defect liability period ended; no defects outstanding">
+      </div>
+      <div class="field" id="f-reason" hidden>
+        <label for="e-reason">Why <span class="hint">required: a rate that moves without a recorded reason is the verbal agreement again</span></label>
+        <input type="text" id="e-reason">
+      </div>
+      <div class="field" id="f-note">
+        <label for="e-note">Note <span class="hint" id="e-note-hint">optional</span></label>
+        <input type="text" id="e-note">
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Post this line</button>
+      </div>
+    </form>
+
+    <h2 class="spaced">Lines already posted</h2>
+    <div class="field">
+      <label for="l-order">Show the lines against</label>
+      <select id="l-order"></select>
+    </div>
+    <div id="entries"></div>
+  </section>
+
+  <!-- ───────── issue a work order ───────── -->
+  <section class="card panel" id="panel-issue" hidden>
+    <h2>Issue a work order</h2>
+    <p class="note">This is the written record of a deal that was made out loud. The rate and the unit are fixed here and snapshotted onto every measurement taken under this order; a later revision applies forward only. A work order is issued once and is never edited.</p>
+    <form id="order-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="o-number">Work-order number</label>
+          <input type="text" id="o-number" placeholder="WO-21" required>
+        </div>
+        <div class="field">
+          <label for="o-contractor">Issued to</label>
+          <select id="o-contractor" required></select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="o-scope">Scope of work <span class="hint">required — an order with rates and no scope is a price list</span></label>
+        <input type="text" id="o-scope" placeholder="Shuttering and de-shuttering to first-floor slab and beams, including props and staging" required>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="o-issued">Issued on <span class="hint">the day the deal was struck</span></label>
+          <div class="inp"><input type="date" id="o-issued" required></div>
+        </div>
+        <div class="field">
+          <label for="o-retention">Retention withheld per bill <span class="hint">per cent; 0 for none</span></label>
+          <div class="inp has-suf"><input type="text" id="o-retention" inputmode="decimal" value="0"><span class="suf">%</span></div>
+        </div>
+      </div>
+      <div class="field" id="f-retention-event" hidden>
+        <label for="o-retention-event">Released on <span class="hint">required when anything is withheld: money held back with no stated release event is money taken</span></label>
+        <input type="text" id="o-retention-event" placeholder="de-shuttering complete and the slab accepted by the site engineer">
+      </div>
+      <h3>Priced items</h3>
+      <div id="order-items"></div>
+      <div class="btnrow">
+        <button class="btn ghost" type="button" id="add-item">Add another item</button>
+        <button class="btn primary" type="submit">Issue the work order</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ───────── contractors ───────── -->
+  <section class="card panel" id="panel-people" hidden>
+    <h2>Contractors</h2>
+    <form id="contractor-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="c-code">Short code <span class="hint">what every order and line refers to</span></label>
+          <input type="text" id="c-code" placeholder="SC-04" required>
+        </div>
+        <div class="field">
+          <label for="c-name">Name</label>
+          <input type="text" id="c-name" placeholder="Mahesh Kumar" required>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="c-trade">Trade</label>
+          <input type="text" id="c-trade" placeholder="shuttering">
+        </div>
+        <div class="field">
+          <label for="c-phone">Phone <span class="hint">optional</span></label>
+          <input type="text" id="c-phone">
+        </div>
+      </div>
+      <div class="field">
+        <label for="c-tax">PAN or TIN <span class="hint">optional. Whether one was furnished can change the rate a payout is deducted at — see the note below</span></label>
+        <input type="text" id="c-tax">
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Add contractor</button></div>
+    </form>
+    <div id="people"></div>
+    <p class="note">This identifier stays in your data file. It is never written to a log and never appears in the name of an export. Working out <em>which</em> rate a missing permanent account number leads to is a separate question with its own thresholds; a companion Open MSME tool covers it, and this one deliberately does not reimplement it.</p>
+  </section>
+
+  <!-- ───────── settings ───────── -->
+  <section class="card panel" id="panel-settings" hidden>
+    <h2>Settings</h2>
+    <form id="settings-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="s-builder">Builder <span class="hint">goes at the head of a settlement statement</span></label>
+          <input type="text" id="s-builder">
+        </div>
+        <div class="field">
+          <label for="s-site">Site or project</label>
+          <input type="text" id="s-site">
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="s-currency">Currency <span class="hint">one ledger, one currency</span></label>
+          <select id="s-currency"></select>
+        </div>
+        <div class="field">
+          <label for="s-writeup">Write-up window <span class="hint">how far back a line may be dated</span></label>
+          <div class="inp has-suf"><input type="text" id="s-writeup" inputmode="numeric"><span class="suf">days</span></div>
+        </div>
+      </div>
+
+      <h3>Tax withheld at source</h3>
+      <p class="note" id="hooks"></p>
+      <div class="field">
+        <label><input type="checkbox" id="w-active"> Withhold tax at source on payouts under this ledger</label>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="w-label">Label on the statement</label>
+          <input type="text" id="w-label" placeholder="TDS u/s 194C">
+        </div>
+        <div class="field">
+          <label for="w-rate">Rate <span class="hint">check current rules</span></label>
+          <div class="inp has-suf"><input type="text" id="w-rate" inputmode="decimal" placeholder="0"><span class="suf">%</span></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="w-per">Per-payment threshold <span class="hint">check current rules; 0 for none</span></label>
+          <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="w-per" inputmode="decimal" placeholder="0"></div>
+        </div>
+        <div class="field">
+          <label for="w-year">Threshold for the year <span class="hint">check current rules; 0 for none</span></label>
+          <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="w-year" inputmode="decimal" placeholder="0"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="w-source">Where these figures came from <span class="hint">the circular, the regulation, the date on it, or who told you</span></label>
+        <input type="text" id="w-source">
+      </div>
+      <div class="field">
+        <label><input type="checkbox" id="w-confirmed"> I have checked the rate and the threshold above against the current rules</label>
+        <span class="hint">Until this is ticked, every settlement statement is stamped DRAFT and cannot be marked final. This tool ships no rate and no threshold of its own.</span>
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Save settings</button></div>
+    </form>
+
+    <h2 class="spaced">Export</h2>
+    <div class="field">
+      <label for="x-order">Export the lines for</label>
+      <select id="x-order"></select>
+    </div>
+    <div class="btnrow">
+      <a class="btn ghost" id="x-ledger" href="/api/ledger.csv" download>Download the ledger as CSV</a>
+      <a class="btn ghost" id="x-statement" href="#" download>Download this settlement statement</a>
+    </div>
+    <p class="note">Both layouts are <strong>this tool's own</strong>. Neither is a prescribed form or a statutory register, and nothing here should be filed as one — check anything you file against the current prescribed form.</p>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed · no outbound network calls</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/subledger-sub-contractor-work-order/">About this tool</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

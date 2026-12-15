@@ -1,0 +1,21 @@
+# the built binary
+/subledger
+/subledger.exe
+/subledger-sub-contractor-work-order
+/subledger-sub-contractor-work-order.exe
+
+# the ledger — this is what somebody's sub-contractors are owed, never commit it
+*-data.json
+*-data.json.tmp-*
+sub-contractor-ledger.csv
+settlement-statement.csv
+
+# this build's scratch space
+.tmp/
+
+# editor and OS litter
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/

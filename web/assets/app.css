@@ -1,0 +1,89 @@
+/* SubLedger — app-only styles. The shared kit in style.css does the rest. */
+
+.tabs { margin: 22px 0 16px; }
+.panel { margin-bottom: 22px; }
+h2.spaced { margin-top: 30px; }
+h3 { font-size: .98rem; margin: 22px 0 10px; color: var(--ink-2); }
+
+.flash { margin: 0 0 16px; padding: 11px 14px; border-radius: 9px; font-size: .9rem;
+  background: var(--surface-2); border: 1px solid var(--line); border-left: 3px solid var(--ok); }
+.flash[data-bad="true"] { border-left-color: var(--bad); color: var(--ink); }
+
+/* the board */
+.wo { border: 1px solid var(--line); border-radius: var(--radius); padding: 15px 17px; margin-bottom: 12px;
+  background: var(--surface); border-left: 4px solid var(--line-2); }
+.wo.payable { border-left-color: var(--ok); }
+.wo.recovery { border-left-color: var(--bad); }
+.wo.nothing-measured { border-left-color: var(--warn); }
+.wo.settled { border-left-color: var(--ink-3); }
+.wo.nothing-due { border-left-color: var(--tool); }
+.wo h3 { margin: 0 0 4px; font-size: 1rem; color: var(--ink); }
+.wo .headline { margin: 0 0 10px; font-size: .95rem; color: var(--ink-2); }
+.wo .meta { font-family: var(--mono); font-size: .74rem; color: var(--ink-3); }
+.wo .figs { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 10px; }
+.wo .figs div { font-size: .8rem; color: var(--ink-3); }
+.wo .figs b { display: block; font-size: 1rem; color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 700; }
+.wo .figs .warn b { color: var(--warn); }
+.wo .figs .bad b { color: var(--bad); }
+
+.stamp { display: inline-block; font-family: var(--mono); font-size: .68rem; font-weight: 700; letter-spacing: .08em;
+  border: 2px solid var(--bad); color: var(--bad); border-radius: 5px; padding: 2px 6px; margin-left: 8px; }
+
+/* the statement */
+.verdict { border-radius: var(--radius); padding: 18px 20px; margin: 16px 0;
+  background: color-mix(in srgb, var(--tool) 8%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--tool) 30%, var(--line)); }
+.verdict.payable { background: color-mix(in srgb, var(--ok) 10%, var(--surface)); border-color: color-mix(in srgb, var(--ok) 35%, var(--line)); }
+.verdict.recovery { background: color-mix(in srgb, var(--bad) 10%, var(--surface)); border-color: color-mix(in srgb, var(--bad) 35%, var(--line)); }
+.verdict.nothing-measured { background: color-mix(in srgb, var(--warn) 10%, var(--surface)); border-color: color-mix(in srgb, var(--warn) 35%, var(--line)); }
+.verdict .k { font-family: var(--mono); font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); }
+.verdict .v { font-size: 1.15rem; font-weight: 700; margin: 4px 0 0; line-height: 1.35; }
+.verdict p.say { margin: 10px 0 0; font-size: .9rem; color: var(--ink-2); }
+
+.statement { width: 100%; border-collapse: collapse; font-size: .9rem; margin: 12px 0; }
+.statement th, .statement td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.statement td.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.statement tr.subtotal td { font-weight: 600; background: var(--surface-2); }
+.statement tr.total td { font-weight: 700; border-top: 2px solid var(--line-2); font-size: 1rem; }
+.statement tr.memo td { color: var(--ink-3); font-style: italic; }
+.statement .src { font-family: var(--mono); font-size: .7rem; color: var(--ink-3); }
+.statement .why { display: block; font-size: .78rem; color: var(--ink-3); margin-top: 2px; }
+
+.blocks { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 16px 0; }
+@media (min-width: 760px) { .blocks { grid-template-columns: 1fr 1fr; } }
+.block { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; background: var(--surface-2); }
+.block h3 { margin: 0 0 8px; font-size: .9rem; }
+.block dl { margin: 0; display: grid; grid-template-columns: auto auto; gap: 4px 14px; font-size: .86rem; }
+.block dt { color: var(--ink-3); }
+.block dd { margin: 0; text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.block p { margin: 10px 0 0; font-size: .82rem; color: var(--ink-2); }
+
+ul.flags { margin: 14px 0; padding-left: 0; list-style: none; }
+ul.flags li { font-size: .87rem; background: var(--surface-2); border: 1px solid var(--line);
+  border-left: 3px solid var(--warn); border-radius: 8px; padding: 10px 13px; margin-bottom: 8px; color: var(--ink-2); }
+ul.plain { font-size: .87rem; color: var(--ink-2); }
+
+/* tables */
+.tablewrap { overflow-x: auto; }
+table.rows { width: 100%; border-collapse: collapse; font-size: .85rem; }
+table.rows th, table.rows td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.rows td.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+table.rows td.wrap { white-space: normal; min-width: 14rem; }
+table.rows tr.reversed td { color: var(--ink-3); text-decoration: line-through; }
+table.rows tr.correction td { color: var(--warn); }
+table.rows button { font: inherit; font-size: .78rem; cursor: pointer; padding: 4px 9px; border-radius: 7px;
+  border: 1px solid var(--line-2); background: var(--surface); color: var(--ink-2); }
+
+.kindnote, .ratebox { font-size: .85rem; color: var(--ink-2); background: var(--surface-2);
+  border: 1px solid var(--line); border-radius: 8px; padding: 10px 13px; margin: 0 0 14px; }
+.ratebox { border-left: 3px solid var(--tool); }
+.item-row { display: grid; grid-template-columns: 4rem 1fr; gap: 10px; }
+.item-row .quad { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.item-card { border: 1px solid var(--line); border-radius: 9px; padding: 12px; margin-bottom: 10px; background: var(--surface-2); }
+.empty { font-size: .9rem; color: var(--ink-3); padding: 14px 0; }
+label input[type=checkbox] { margin-right: 7px; }
+
+/* The data-file path is long. It belongs in the bar, but it must not grow the
+   bar: truncate it and keep the whole path in the title attribute. */
+#data-file { max-width: 20rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; }
+@media (max-width: 760px) { #data-file { display: none; } }
