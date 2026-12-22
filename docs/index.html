@@ -56,7 +56,7 @@
     <h2>A worked example</h2>
     <p>Work order <strong>WO-21</strong> to Mahesh Kumar (SC-04), shuttering. Retention five per cent of every bill, released when the slab is de-shuttered and accepted by the site engineer. Two items: shuttering to the slab soffit at <strong>₹240.50 the square metre</strong>, 200 sqm ordered; shuttering to beam sides at ₹310.00 the square metre, 80 sqm ordered.</p>
     <p>Over six weeks, three cash advances totalling <strong>₹60,000.00</strong> go out, signed for in the site book. On 10 June, <strong>120 sqm</strong> of the slab soffit is measured and accepted.</p>
-<pre>Work measured            120 sqm x ₹240.50   =  ₹28,860.00
+<pre tabindex="0">Work measured            120 sqm x ₹240.50   =  ₹28,860.00
 less retention withheld  5% of ₹28,860.00    =   ₹1,443.00
                                                 ───────────
 Certified for payment                           ₹27,417.00
@@ -74,7 +74,7 @@ Net position                                   −₹32,583.00</pre>
 
     <h3>And what a later rate change does to it</h3>
     <p>Suppose steel props get dearer and on 1 September the slab-soffit rate is revised to ₹265.00. The revision is an entry with a reason and an effective date; the order itself is untouched.</p>
-<pre>June   120 sqm, measured at the snapshotted ₹240.50  =  ₹28,860.00   ← does not move
+<pre tabindex="0">June   120 sqm, measured at the snapshotted ₹240.50  =  ₹28,860.00   ← does not move
 Sept    40 sqm, measured at the revised     ₹265.00  =  ₹10,600.00</pre>
     <p>Work measured on 31 August but written up on 15 September is still taken at ₹240.50, because the rate that applies is the one in force on the day the work was done. The write-up lag — fifteen days here — is recorded on the line and shown, not hidden.</p>
 
@@ -97,7 +97,7 @@ Sept    40 sqm, measured at the revised     ₹265.00  =  ₹10,600.00</pre>
 
     <h2>Four tools, one job between them</h2>
     <p>This tool owns sub-contractor work orders, advances, retention and settlement, and nothing else. Three companions own the neighbouring pieces, and SubLedger does not reimplement any of them:</p>
-<pre>Before the order — pricing the work
+<pre tabindex="0">Before the order — pricing the work
   QuickQuote — Contractor Quotation Builder
   https://sreenivas-sadhu-prabhakara.github.io/quickquote-contractor-quotation-builder/
 
@@ -116,7 +116,7 @@ The certificate for what you withheld, in the Philippines
 
     <h2>Install &amp; run</h2>
     <p>One binary, nothing outside the Go standard library. With Go 1.25 or later:</p>
-<pre># build it once, then run the binary anywhere
+<pre tabindex="0"># build it once, then run the binary anywhere
 go build -o subledger .
 ./subledger
 
