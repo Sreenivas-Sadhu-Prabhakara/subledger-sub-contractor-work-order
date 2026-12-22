@@ -510,6 +510,7 @@
     unitField.appendChild(el("label", null, "Unit"));
     var unit = document.createElement("select");
     unit.className = "i-unit";
+    unit.setAttribute("aria-label", "Unit");
     fill(unit, (state.units || []).map(function (u) { return { value: u.code, label: u.label }; }), "— choose a unit —");
     unitField.appendChild(unit);
     quad.appendChild(unitField);
