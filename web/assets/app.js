@@ -70,6 +70,14 @@
     return whole + "." + String(frac).padStart(2, "0") + "%";
   }
 
+  // On a phone each row is stacked, so every cell carries its column's name.
+  function labelCells(table) {
+    var heads = table.tHead.rows[0].cells;
+    Array.prototype.forEach.call(table.tBodies[0].rows, function (tr) {
+      Array.prototype.forEach.call(tr.cells, function (c, i) { if (heads[i].textContent) { c.setAttribute("data-label", heads[i].textContent); } });
+    });
+  }
+
   function api(method, path, body) {
     var options = { method: method, headers: { "Accept": "application/json" } };
     if (body !== undefined) {
@@ -194,7 +202,7 @@
     api("GET", path).then(function (payload) {
       statement = payload;
       renderStatement(payload);
-      $("x-statement").href = "/api/settlement.csv?order=" + encodeURIComponent(order);
+      $("x-statement").href = path.replace("/api/settlement", "/api/settlement.csv");
     }).catch(function (err) { flash(err.message, true); });
   }
 
@@ -324,6 +332,7 @@
       body.appendChild(row);
     });
     table.appendChild(body);
+    labelCells(table);
     wrap.appendChild(table);
     return wrap;
   }
@@ -351,6 +360,7 @@
         body.appendChild(entryRow(entry));
       });
       table.appendChild(body);
+      labelCells(table);
       wrap.appendChild(table);
       box.appendChild(wrap);
     }).catch(function (err) { flash(err.message, true); });
@@ -412,7 +422,8 @@
         case "measure": note = "The rate below is fixed onto this line and never moves again. Quantity times that rate is the amount; you do not type the amount."; break;
         case "advance": note = "Cash given before the work is measured. It is not a payment for work and it will sit in the advance account until it is recovered."; break;
         case "recover": note = "Setting an advance already given against measured work. It cannot exceed what is outstanding."; break;
-        case "payment": note = "Money paid for measured work. An advance belongs on the advance line, not here."; break;
+        case "payment": note = "Money paid for measured work. An advance belongs on the advance line, not here." +
+          (state.settings.withholding.active ? " Withholding is on: the settlement statement says how much tax your figures come to. Post it as a deduction line first." : ""); break;
         case "deduct": note = "Tax withheld, material issued from the store, damage agreed. It must say what it is for."; break;
         case "retain-release": note = "Retention released. Name the event the work order said would release it."; break;
         case "retain-forfeit": note = "Retention the contractor will not receive. It leaves the held balance and never becomes payable — say why."; break;
@@ -620,6 +631,7 @@
       body.appendChild(row);
     });
     table.appendChild(body);
+    labelCells(table);
     wrap.appendChild(table);
     box.appendChild(wrap);
   }

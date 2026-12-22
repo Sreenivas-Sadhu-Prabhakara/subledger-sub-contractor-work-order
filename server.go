@@ -372,7 +372,7 @@ func (s *Server) handleWithholding(w http.ResponseWriter, r *http.Request) {
 		if on.Zero() {
 			on = subledger.Today()
 		}
-		withholding.Label = withholding.LabelOn(on)
+		withholding.Label = withholding.LabelFor(on, on)
 		if from.Zero() {
 			from = subledger.TaxYearStart(ledger.Settings.Currency, on)
 		}

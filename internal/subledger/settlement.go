@@ -189,6 +189,17 @@ func (r *Register) Settle(order string, asOf Date) (Settlement, error) {
 	if !ok {
 		return Settlement{}, fmt.Errorf("no work order %s is on the ledger", NormaliseCode(order))
 	}
+	if !asOf.Zero() {
+		// Looking back means the lines dated after that day are not in it yet.
+		back := *r
+		back.Entries = nil
+		for _, e := range r.Entries {
+			if !e.On.After(asOf) {
+				back.Entries = append(back.Entries, e)
+			}
+		}
+		r = &back
+	}
 	accounts, err := r.Accounts(wo.Number)
 	if err != nil {
 		return Settlement{}, err
@@ -223,8 +234,90 @@ func (r *Register) Settle(order string, asOf Date) (Settlement, error) {
 	s.Advance = advancePosition(accounts)
 	s.Lines = statementLines(r, wo, accounts, currency)
 	s.narrate()
+	if err := r.noteWithholding(&s); err != nil {
+		return Settlement{}, err
+	}
 	s.stampDraft(r.Settings)
 	return s, nil
+}
+
+// noteWithholding says on the statement what the user's own withholding figures
+// come to for this contractor, beside what was deducted. The tool never posts a
+// deduction by itself, so without this a statement would read as if the tax had
+// been taken care of. The thresholds are per contractor, not per order, and
+// start again each tax year.
+func (r *Register) noteWithholding(s *Settlement) error {
+	w := r.Settings.Withholding
+	if !w.Active || !s.Accounts.Measured {
+		return nil
+	}
+	start := TaxYearStart(s.Currency, s.Order.IssuedOn)
+	var base, work, deducted Money
+	for from := start; !from.After(s.AsOf); from.Year++ {
+		to := AddDays(Date{Year: from.Year + 1, Month: from.Month, Day: 1}, -1)
+		if to.After(s.AsOf) {
+			to = s.AsOf
+		}
+		payments, _, err := r.workByPayment(s.Order.Contractor, from, to)
+		if err != nil {
+			return err
+		}
+		if len(payments) == 0 && work == 0 {
+			start.Year++ // nothing measured yet: the account starts later
+			continue
+		}
+		taxed, err := w.TaxedBase(payments)
+		if err != nil {
+			return err
+		}
+		if base, err = AddMoney(base, taxed); err != nil {
+			return err
+		}
+		for _, p := range payments {
+			if work, err = AddMoney(work, p); err != nil {
+				return err
+			}
+		}
+	}
+	for _, e := range r.Entries {
+		if order, ok := r.Order(e.Order); ok && order.Contractor == s.Order.Contractor && e.Kind == KindDeduct && !e.On.Before(start) {
+			var err error
+			if deducted, err = AddMoney(deducted, e.Amount); err != nil {
+				return err
+			}
+		}
+	}
+	due, err := ApplyRate(base, w.BasisPoints)
+	if err != nil {
+		return err
+	}
+	c := s.Currency
+	label := w.LabelFor(start, s.AsOf)
+	if label == "" {
+		label = "withholding"
+	}
+	text := "Nothing to withhold so far, by the figures you set for " + label + "."
+	if due > 0 {
+		text = fmt.Sprintf("Tax to withhold, by the figures you set: %s at %s on %s is %s.", label, FormatBasisPoints(w.BasisPoints), base.Format(c), due.Format(c))
+	}
+	text += fmt.Sprintf(" Work measured for %s since %s, under every order: %s. Your thresholds: %s for one payment, %s for a tax year (0.00 means none) — %s.",
+		s.Payee.Code, start, work.Format(c), w.PerPaymentThreshold.Format(c), w.YearThreshold.Format(c), CheckCurrentRules)
+	if due > 0 {
+		text += fmt.Sprintf(" Deduction lines of every kind since then come to %s.", deducted.Format(c))
+		if c == INR && !s.Payee.TaxIDOnFile() {
+			text += " No PAN is recorded for this contractor, and without one a higher rate applies."
+		}
+	}
+	if due > deducted {
+		s.Flags = append(s.Flags, text+" This tool does not deduct it for you: post it as a deduction line before you pay.")
+		s.Narrative = append(s.Narrative, "Tax still to withhold is not taken off this figure. The note on it further down says how much.")
+	} else {
+		if due > 0 {
+			text += " Check that the tax is one of them, and not only material or damage."
+		}
+		s.Narrative = append(s.Narrative, text)
+	}
+	return nil
 }
 
 func (r *Register) itemPositions(wo WorkOrder, asOf Date) []ItemPosition {
@@ -504,7 +597,7 @@ func (s *Settlement) stampDraft(settings Settings) {
 		s.DraftReasons = append(s.DraftReasons, fmt.Sprintf(
 			"Withholding is switched on at %s, labelled %q, and has not been confirmed against the current rules. Confirm the rate and the threshold in settings, with a note of where they came from, before this statement is relied on.",
 			FormatBasisPoints(settings.Withholding.BasisPoints),
-			settings.Withholding.LabelOn(s.AsOf)))
+			settings.Withholding.LabelFor(s.AsOf, s.AsOf)))
 		s.Final = false
 		s.FinalBlockers = append(s.FinalBlockers, "the withholding rate has not been confirmed against current rules")
 	}

@@ -573,28 +573,65 @@ func (r *Register) EarnedOnItem(order, item string) (Money, error) {
 	return total, nil
 }
 
-// EarlierPayments splits the work measured for a contractor, across all their
-// orders within a window, into the payments it was paid out in: each is the work
-// measured since the last payment to them that still stands. That is what
-// withholding thresholds are tested against. A reversal comes off the payment
-// its measurement was in.
+// EarlierPayments is the payments already made to a contractor in a window,
+// for pricing the next one: work measured and not yet paid out is left off,
+// because that is what the next payment is for.
 func (r *Register) EarlierPayments(contractor string, from, to Date) ([]Money, error) {
+	out, unpaid, err := r.workByPayment(contractor, from, to)
+	if unpaid {
+		out = out[:len(out)-1]
+	}
+	return out, err
+}
+
+// workByPayment splits the work measured for a contractor, across all their
+// orders within a window, into the payments it was paid out in: each is the work
+// measured since the last payment to them that still stands. An advance given
+// mostly ahead of the work starts a payment too, and the first measurement it
+// does not mostly cover starts the next: otherwise work paid for month by month
+// in advance would run together into one large payment. That is what withholding
+// thresholds are tested against. A reversal comes off the payment its
+// measurement was in. The second result says the last of them is not paid yet.
+func (r *Register) workByPayment(contractor string, from, to Date) ([]Money, bool, error) {
 	contractor = NormaliseCode(contractor)
 	entries := append([]Entry{}, r.Entries...)
 	sort.SliceStable(entries, func(i, j int) bool { return entries[i].On.Before(entries[j].On) })
 	out := []Money{}
-	open := false
-	in := map[int]int{} // line number to payment
+	open, ahead := false, false // ahead: the open payment was made by an advance
+	in := map[int]int{}         // line number to payment
+	var balance Money           // owed to the contractor before the line
 	for _, e := range entries {
-		if !e.On.Within(from, to) {
-			continue
-		}
 		if order, ok := r.Order(e.Order); !ok || order.Contractor != contractor {
 			continue
 		}
-		if e.Kind == KindPayment && e.Corrects == 0 {
-			if _, reversed := r.Reversed(e.Seq); !reversed {
-				open = false
+		owed, moved := balance, Money(0)
+		switch e.Kind {
+		case KindMeasure:
+			retention, err := e.Retention()
+			if err != nil {
+				return nil, false, err
+			}
+			moved = e.Amount - retention
+		case KindRetentionRelease:
+			moved = e.Amount
+		case KindAdvance, KindPayment, KindDeduct:
+			moved = -e.Amount
+		}
+		var err error
+		if balance, err = AddMoney(balance, moved); err != nil {
+			return nil, false, err
+		}
+		if !e.On.Within(from, to) {
+			continue
+		}
+		if _, reversed := r.Reversed(e.Seq); e.Corrects == 0 && !reversed {
+			switch {
+			case e.Kind == KindPayment:
+				open, ahead = false, false
+			case e.Kind == KindAdvance && 2*owed < e.Amount:
+				open, ahead = false, true
+			case e.Kind == KindMeasure && ahead && owed <= 0 && -2*owed < e.Amount:
+				open, ahead = false, false
 			}
 		}
 		if e.Kind != KindMeasure {
@@ -608,13 +645,11 @@ func (r *Register) EarlierPayments(contractor string, from, to Date) ([]Money, e
 			at = len(out) - 1
 		}
 		in[e.Seq] = at
-		sum, err := AddMoney(out[at], e.Amount)
-		if err != nil {
-			return nil, err
+		if out[at], err = AddMoney(out[at], e.Amount); err != nil {
+			return nil, false, err
 		}
-		out[at] = sum
 	}
-	return out, nil
+	return out, open && !ahead, nil
 }
 
 // YearToDateGross is what has been certified to a contractor across all their

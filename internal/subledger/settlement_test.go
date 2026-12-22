@@ -483,15 +483,80 @@ func TestEarlierPaymentsAreSplitWhereMoneyWentOut(t *testing.T) {
 	mustAppend(t, r, measure("A", "20", "2026-06-11"), fixtureToday)
 	mustAppend(t, r, Entry{Order: "WO-21", Kind: KindPayment, Amount: mustMoney("5000"), On: day("2026-06-12")}, fixtureToday)
 	third := mustAppend(t, r, measure("A", "30", "2026-06-13"), fixtureToday)
-	got, err := r.EarlierPayments("sc-04", day("2026-04-01"), day("2027-03-31"))
-	if err != nil || len(got) != 2 || got[0] != mustMoney("7215") || got[1] != mustMoney("7215") {
+	got, unpaid, err := r.workByPayment("SC-04", day("2026-04-01"), day("2027-03-31"))
+	if err != nil || !unpaid || len(got) != 2 || got[0] != mustMoney("7215") || got[1] != mustMoney("7215") {
 		t.Fatalf("payments %v, %v", got, err)
+	}
+	// The next payment is for the work not paid yet, so that is not an earlier one.
+	if earlier, err := r.EarlierPayments("sc-04", day("2026-04-01"), day("2027-03-31")); err != nil || len(earlier) != 1 {
+		t.Errorf("earlier payments %v, %v", earlier, err)
 	}
 	if _, err := r.Reverse(third.Seq, "measured twice", day(fixtureToday)); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ = r.EarlierPayments("sc-04", day("2026-04-01"), day("2027-03-31")); len(got) != 2 || got[1] != 0 {
+	if got, _, _ = r.workByPayment("SC-04", day("2026-04-01"), day("2027-03-31")); len(got) != 2 || got[1] != 0 {
 		t.Errorf("a cancelled measurement still counts: %v", got)
+	}
+}
+
+// contractorTax is 1% on a payment above 30,000 or a year above 1,00,000.
+func contractorTax(r *Register) {
+	r.Settings.Withholding = Withholding{Active: true, Label: ContractorLabel2025, BasisPoints: 100, Confirmed: true,
+		Source: "our CA", PerPaymentThreshold: mustMoney("30000"), YearThreshold: mustMoney("100000")}
+}
+
+// Work paid for week by week in advance, with no payment line in between, is
+// not one large payment.
+func TestAdvancesEndAPaymentToo(t *testing.T) {
+	r := fixture(t)
+	line := func(kind Kind, on, amount string) {
+		mustAppend(t, r, Entry{Order: "WO-21", Kind: kind, Amount: mustMoney(amount), On: day(on)}, fixtureToday)
+	}
+	for _, d := range []string{"2026-06-03", "2026-06-10", "2026-06-17"} {
+		line(KindAdvance, d, "14000")
+		mustAppend(t, r, measure("A", "60", d), fixtureToday) // 14,430, less 5% retention
+	}
+	got, _, err := r.workByPayment("SC-04", day("2026-04-01"), day("2027-03-31"))
+	if err != nil || len(got) != 3 {
+		t.Fatalf("three weeks in advance: %v, %v", got, err)
+	}
+}
+
+// Withholding that is switched on must show on the statement: the tool never
+// deducts it, so silence reads as if there were none.
+func TestTheStatementSaysWhatToWithhold(t *testing.T) {
+	r := fixture(t)
+	contractorTax(r)
+	mustAppend(t, r, measure("A", "120", "2026-06-10"), fixtureToday) // 28,860
+	s := mustSettle(t, r, "WO-21", fixtureToday)
+	if len(s.Flags) != 0 || !strings.Contains(strings.Join(s.Narrative, " "), "Nothing to withhold so far") {
+		t.Fatalf("below both thresholds: flags %v, narrative %v", s.Flags, s.Narrative)
+	}
+	mustAppend(t, r, measure("B", "40", "2026-06-12"), fixtureToday) // 41,260 in one payment
+	s = mustSettle(t, r, "WO-21", fixtureToday)
+	if len(s.Flags) != 1 || !strings.Contains(s.Flags[0], "TDS u/s 393(1), Table Sl. No. 6(i) at 1% on ₹41,260.00 is ₹412.60") ||
+		!strings.Contains(s.Flags[0], "post it as a deduction line") || !strings.Contains(s.Flags[0], "No PAN is recorded") {
+		t.Fatalf("above the single threshold: %v", s.Flags)
+	}
+	mustAppend(t, r, Entry{Order: "WO-21", Kind: KindDeduct, Amount: mustMoney("412.60"), Note: "TDS", On: day("2026-06-13")}, fixtureToday)
+	if s = mustSettle(t, r, "WO-21", fixtureToday); len(s.Flags) != 0 || !strings.Contains(strings.Join(s.Narrative, " "), "Check that the tax is one of them") {
+		t.Errorf("deducted: flags %v, narrative %v", s.Flags, s.Narrative)
+	}
+	r.Settings.Withholding.Active = false
+	if s = mustSettle(t, r, "WO-21", fixtureToday); strings.Contains(strings.Join(s.Narrative, " "), "withhold") {
+		t.Errorf("withholding is off: %v", s.Narrative)
+	}
+}
+
+func TestLookingBackLeavesLaterLinesOut(t *testing.T) {
+	r := fixture(t)
+	mustAppend(t, r, measure("A", "10", "2026-06-10"), fixtureToday)
+	mustAppend(t, r, measure("A", "20", "2026-06-11"), fixtureToday)
+	if s := mustSettle(t, r, "WO-21", "2026-06-10"); s.Accounts.Earned != mustMoney("2405") {
+		t.Errorf("as at 10 June: %s earned, want 2,405.00", s.Accounts.Earned)
+	}
+	if s := mustSettle(t, r, "WO-21", fixtureToday); s.Accounts.Earned != mustMoney("7215") {
+		t.Errorf("today: %s earned", s.Accounts.Earned)
 	}
 }
 
@@ -517,7 +582,7 @@ func TestTheLabelFollowsTheAct(t *testing.T) {
 
 	// A saved label is never changed for the user; they are told.
 	old := Withholding{Label: "TDS u/s 194C"}
-	if old.LabelOn(day("2026-12-22")) != "TDS u/s 194C" {
+	if old.LabelFor(day("2026-03-01"), day("2026-12-22")) != "TDS u/s 194C" {
 		t.Error("the user's own label was changed")
 	}
 	if old.LabelNotice(day("2026-03-31")) != "" || old.LabelNotice(day("2026-04-01")) == "" {

@@ -92,3 +92,21 @@ label input[type=checkbox] { margin-right: 7px; }
    bar: truncate it and keep the whole path in the title attribute. */
 #data-file { max-width: 20rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; }
 @media (max-width: 760px) { #data-file { display: none; } }
+
+/* a phone: one block per row, so no figure is cut or left off the edge */
+@media screen and (max-width: 620px) {
+  table.rows, table.rows tbody, table.rows tr { display: block; }
+  table.rows thead { display: none; }
+  table.rows tr { border-bottom: 1px solid var(--line-2); padding: 10px 0; }
+  table.rows td, table.rows td.wrap { display: flex; justify-content: space-between; gap: 14px; border: 0; padding: 3px 0; min-width: 0;
+    white-space: normal; text-align: right; overflow-wrap: anywhere; }
+  table.rows td[data-label]::before { content: attr(data-label); font-family: var(--sans); color: var(--ink-3); text-align: left; flex: none; }
+  table.rows td:empty { display: none; }
+  table.rows button { padding: 8px 12px; }
+}
+/* on paper a wide table wraps: anything past the edge of the page is lost */
+@media print {
+  .tablewrap { overflow: visible; }
+  table.rows { font-size: .7rem; }
+  table.rows th, table.rows td, table.rows td.wrap { white-space: normal; min-width: 0; }
+}
