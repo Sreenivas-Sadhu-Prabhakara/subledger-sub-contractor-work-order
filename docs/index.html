@@ -30,7 +30,7 @@
     <p class="lede">A small site runs on verbal rates. Steel, shuttering, plastering and plumbing are given out to petty contractors on a figure agreed standing in the dust; cash goes out as advances against work nobody has measured yet; five per cent is held back from every bill. Six months later nobody can say what is owed to whom — and the people at the thin end of that are the least able to absorb an error. This makes the work order the written record and derives every balance from it.</p>
     <div class="who">
       <span class="pill">Builders, main contractors, site offices</span>
-      <span class="pill reg">TDS s. 194C (IN) · EWT per RR 2-98 (PH) — hooks only, no rates</span>
+      <span class="pill reg">TDS s. 393(1) (IN) · EWT per RR 2-98 (PH) — hooks only, no rates</span>
       <span class="pill">One binary, runs on your own machine</span>
     </div>
   </section>
@@ -84,10 +84,10 @@ Sept    40 sqm, measured at the revised     ₹265.00  =  ₹10,600.00</pre>
     <h3>Tax withheld at source on a payout</h3>
     <p>Two real provisions are named in the tool so you know what to look up. Neither carries a figure.</p>
     <ul>
-      <li><strong>India — section 194C of the Income-tax Act, 1961</strong>, deduction of tax at source on payments to contractors. This is the section a payment to a building sub-contractor is normally deducted under. The tool ships <strong>no rate and no threshold</strong> for it: both depend on the status of the payee, on whether a permanent account number was furnished, and on the finance legislation of the year.</li>
+      <li><strong>India — <a href="https://www.aubsp.com/income-tax-act-2025-section-393">section 393(1), Table Sl. No. 6(i), of the Income-tax Act, 2025</a></strong> for a credit or payment from 1 April 2026, section 194C of the 1961 Act before that: deduction of tax at source on payments to contractors. A company, firm or society must deduct; an <a href="https://taxgst.in/tds-on-contractors-section-194c-rate-threshold/">individual or HUF</a> only if last year's turnover was above ₹1 crore (business) or ₹50 lakh (profession). This is the section a payment to a building sub-contractor is normally deducted under. The tool ships <strong>no rate and no threshold</strong> for it: both depend on the status of the payee, on whether a permanent account number was furnished, and on the finance legislation of the year.</li>
       <li><strong>Philippines — expanded withholding tax</strong> on income payments to contractors, under the National Internal Revenue Code as implemented by <strong>Revenue Regulations No. 2-98, as amended</strong>. RR 2-98 is the regulation that governs creditable withholding at source and it has been amended many times. The tool ships no rate and no threshold for it either. The certificate you issue against what you withhold is <strong>BIR Form 2307</strong>.</li>
     </ul>
-    <p>You type the rate, the per-payment threshold and the threshold for the year, and a note saying where you got them. The tool prices your figures, and every line it produces says the figures are yours and tells you to check the current rules. <strong>Until you tick “I have checked the rate and the threshold against the current rules”, with a source, every settlement statement is stamped DRAFT and cannot be marked final.</strong> An unverified figure is a structural block here, not a footnote at the bottom of a page.</p>
+    <p>You type the rate, the per-payment threshold and the threshold for the year, and a note saying where you got them. Either threshold is enough, and passing the year's brings in the year's earlier payments. The tool prices your figures, and every line it produces says the figures are yours and tells you to check the current rules. <strong>Until you tick “I have checked the rate and the threshold against the current rules”, with a source, every settlement statement is stamped DRAFT and cannot be marked final.</strong> An unverified figure is a structural block here, not a footnote at the bottom of a page.</p>
 
     <h3>Retention</h3>
     <p>Retention on a sub-contract is a <em>contractual</em> term, not a statutory one: whatever the two of you agreed, which is why the tool asks you for the percentage and for the event that releases it rather than offering a figure. The only rule it enforces is its own: you cannot withhold without stating what releases it, and released and forfeited are not the same thing.</p>
@@ -106,7 +106,7 @@ Recording the measurements — nos x L x B x D, abstracted to quantities
   https://sreenivas-sadhu-prabhakara.github.io/digimb-digital-measurement-book/
 
 Which TDS section, and which rate when there is no PAN
-  TDS section &amp; rate picker (PAN / s.206AA / s.206AB)
+  TDS section &amp; rate picker (PAN)
   https://sreenivas-sadhu-prabhakara.github.io/tds-section-rate-picker-pan-206ab/
 
 The certificate for what you withheld, in the Philippines
@@ -184,7 +184,7 @@ go test ./...</pre>
       <p><strong>It files nothing and submits nothing.</strong> There is no connection to the Income-tax portal, to the BIR, to a bank or to any other system. It prepares a statement; you act on it.</p>
       <p><strong>It is not a measurement book.</strong> It records the quantity measured against a priced item, not the dimensions behind it. For nos × L × B × D, abstracting, page locking and the MB itself, use DigiMB.</p>
       <p><strong>It does not price work.</strong> Rate build-ups, work packages and quotations belong to QuickQuote. SubLedger records the rate you agreed, whatever it is.</p>
-      <p><strong>It does not decide which section or rate applies.</strong> The PAN / s. 206AA / s. 206AB question has its own tool; this one links to it rather than duplicating thresholds that would then be wrong in two places.</p>
+      <p><strong>It does not decide which section or rate applies.</strong> The missing-PAN question (<a href="https://www.aubsp.com/income-tax-act-2025-section-397">section 397(2)</a>, formerly s. 206AA) has its own tool; this one links to it rather than duplicating thresholds that would then be wrong in two places.</p>
       <p><strong>The two CSV layouts are this tool's own working layouts.</strong> Neither is a prescribed form or a statutory register. Check anything you intend to file against the current prescribed form.</p>
       <p><strong>Retention is a contract term and the tool asserts nothing about it</strong> beyond refusing to withhold money without a stated release event.</p>
       <p><strong>It knows only what you typed in.</strong> A measurement nobody wrote up is a measurement this tool cannot see, and the statement says it has seen none rather than implying there was none to see. The write-up window — a month by default — is the tool's own convention and is yours to change; widening it is a recorded decision rather than an assumption.</p>

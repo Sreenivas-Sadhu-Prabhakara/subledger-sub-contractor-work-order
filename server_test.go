@@ -244,6 +244,11 @@ func TestTheWithholdingPreviewWarnsWhileTheRateIsUnconfirmed(t *testing.T) {
 		"withholding":{"active":true,"label":"TDS u/s 194C","basisPoints":200,
 			"perPaymentThreshold":0,"yearThreshold":0,"source":"","confirmed":false}}`)
 
+	state := mustCall(t, s, "GET", "/api/state", "")
+	if state["labelNotice"].(string) == "" || state["newLabel"].(string) != subledger.ContractorLabel2025 {
+		t.Errorf("a label naming section 194C raised no notice: %v", state["labelNotice"])
+	}
+
 	out := mustCall(t, s, "GET", "/api/withholding?gross=50000", "")
 	if out["amount"].(float64) != 100000 {
 		t.Errorf("2%% of ₹50,000.00 is %v, want 100,000 whole paise", out["amount"])

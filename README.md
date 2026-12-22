@@ -59,7 +59,8 @@ you know what to look up, and asks you for the figures.
 
 | What | Named instrument | What this tool does | What it does not do |
 |---|---|---|---|
-| Tax deducted at source on a payment to a contractor (India) | **Section 194C of the Income-tax Act, 1961** | Offers it as a statement label; prices *your* rate and *your* thresholds; prints "check current rules" beside every figure it produces | Ships no rate, no threshold and no effective date. Those depend on the payee's status, on whether a PAN was furnished, and on the finance legislation of the year |
+| Tax deducted at source on a payment to a contractor (India) | **Section 393(1), Table Sl. No. 6(i), of the Income-tax Act, 2025** ([source](https://www.aubsp.com/income-tax-act-2025-section-393)) for a credit or payment from 1 April 2026, payment code 1023 for an individual or HUF and 1024 for others ([source](https://help.tallysolutions.com/tds-nature-of-payment-income-tax-act/)); **section 194C of the Income-tax Act, 1961** before that ([switch date](https://www.incometax.gov.in/iec/foportal/help/all-topics/e-filing-services/tds-compliance)). Checked 22 December 2026 | Offers it as a statement label, by the date of the statement; prices *your* rate and *your* thresholds; prints "check current rules" beside every figure it produces | Ships no rate and no threshold. Those depend on the payee's status, on whether a PAN was furnished, and on the finance legislation of the year |
+| Who must deduct it, and when | A company, firm or society always; an individual or HUF only if last year's turnover was above ₹1 crore (business) or ₹50 lakh (profession). A single payment above one limit, or a tax year above the other, is enough; passing the year limit brings in the year's earlier payments ([source](https://taxgst.in/tds-on-contractors-section-194c-rate-threshold/), checked 22 December 2026) | Applies either of *your* thresholds, and catches up on the earlier payments. A payment is the work measured since the last payment to that contractor; the year starts on 1 April in a rupee ledger, 1 January in a peso one | Does not ask who you are: an individual below the limit leaves withholding off |
 | Expanded withholding tax on income payments to contractors (Philippines) | **National Internal Revenue Code, as implemented by Revenue Regulations No. 2-98, as amended** | The same: your label, your rate, your thresholds, sourced and confirmed by you | Ships no rate and no threshold. RR 2-98 has been amended many times |
 | The certificate for Philippine withholding | **BIR Form 2307** | Names it, and links to the companion tool that tracks those certificates | Does not generate or file it |
 | Retention on a sub-contract | *Contractual, not statutory* | Asks for the percentage and refuses to withhold anything without a stated release event | Asserts no customary percentage and no customary release event |
@@ -119,7 +120,7 @@ This tool owns sub-contractor work orders, advances, retention and settlement, a
 |---|---|
 | Pricing the work before the order exists | [QuickQuote — Contractor Quotation Builder](https://sreenivas-sadhu-prabhakara.github.io/quickquote-contractor-quotation-builder/) |
 | Recording measurements (nos × L × B × D) and abstracting them | [DigiMB — Digital Measurement Book](https://sreenivas-sadhu-prabhakara.github.io/digimb-digital-measurement-book/) |
-| Which TDS section, and which rate when there is no PAN | [TDS section & rate picker (PAN / s. 206AA / s. 206AB)](https://sreenivas-sadhu-prabhakara.github.io/tds-section-rate-picker-pan-206ab/) |
+| Which TDS section, and which rate when there is no PAN | [TDS section & rate picker (PAN)](https://sreenivas-sadhu-prabhakara.github.io/tds-section-rate-picker-pan-206ab/) |
 | The certificate for what you withheld, in the Philippines | [BIR 2307 withholding tracker](https://sreenivas-sadhu-prabhakara.github.io/bir-2307-withholding-tracker/) |
 
 The seam is clean: a measurement book abstracts a measurement into a quantity; SubLedger takes that
@@ -136,6 +137,9 @@ advances to a settlement statement.
 - **It does not price work.** Rate build-ups and quotations belong to QuickQuote.
 - **It does not decide which section or which rate applies.** That question has its own tool, linked
   above, and duplicating its thresholds would put them in two places to go out of date.
+- **A label you saved is yours.** If it names section 194C, a note at the top says since when that is
+  out of date, and one button takes the new name. Statements as at 31 March 2026 or earlier then still
+  print the old one. No line on a ledger changes.
 - **The two CSV layouts are this tool's own working layouts.** Neither is a prescribed form or a
   statutory register. Check anything you intend to file against the current prescribed form.
 - **It knows only what you typed in.** A measurement nobody wrote up is one this tool cannot see, and

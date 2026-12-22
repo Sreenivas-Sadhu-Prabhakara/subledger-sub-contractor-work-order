@@ -504,7 +504,7 @@ func (s *Settlement) stampDraft(settings Settings) {
 		s.DraftReasons = append(s.DraftReasons, fmt.Sprintf(
 			"Withholding is switched on at %s, labelled %q, and has not been confirmed against the current rules. Confirm the rate and the threshold in settings, with a note of where they came from, before this statement is relied on.",
 			FormatBasisPoints(settings.Withholding.BasisPoints),
-			strings.TrimSpace(settings.Withholding.Label)))
+			settings.Withholding.LabelOn(s.AsOf)))
 		s.Final = false
 		s.FinalBlockers = append(s.FinalBlockers, "the withholding rate has not been confirmed against current rules")
 	}

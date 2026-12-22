@@ -69,18 +69,18 @@ const CheckCurrentRules = "check current rules"
 type Withholding struct {
 	// Active switches the deduction on. Off by default.
 	Active bool `json:"active"`
-	// Label is what goes on the settlement statement: "TDS u/s 194C", "EWT per
-	// RR 2-98", whatever the user's own accountant told them to write.
+	// Label is what goes on the settlement statement: ContractorLabel2025, "EWT
+	// per RR 2-98", whatever the user's own accountant told them to write.
 	Label string `json:"label"`
 	// BasisPoints is the rate in hundredths of a per cent: 100 is 1%, 200 is
 	// 2%. Basis points because the rates in use are quoted in halves and
 	// quarters of a per cent.
 	BasisPoints int64 `json:"basisPoints"`
-	// PerPaymentThreshold is the single-payment figure below which nothing is
-	// withheld. Nought means the user has set no such threshold.
+	// PerPaymentThreshold brings in a single payment above it, whatever the
+	// year's total. Nought means the user has set no such threshold.
 	PerPaymentThreshold Money `json:"perPaymentThreshold"`
-	// YearThreshold is the aggregate for the year that, once passed, brings
-	// the payout into withholding. Nought means no such threshold.
+	// YearThreshold is the aggregate for the tax year that, once passed, brings
+	// every payment of the year into withholding. Nought means no such threshold.
 	YearThreshold Money `json:"yearThreshold"`
 	// Source is where the user got the rate and the threshold: the circular,
 	// the regulation, the date on it, or the name of the person who told them.
@@ -114,9 +114,12 @@ func WithholdingHooks() []WithholdingHook {
 	return []WithholdingHook{
 		{
 			Market:    "IN",
-			Label:     "TDS u/s 194C",
-			Provision: "Section 194C of the Income-tax Act, 1961 — deduction of tax at source on payments to contractors",
-			Note: "The section exists and is the one a payment to a building sub-contractor is normally deducted under. " +
+			Label:     ContractorLabel2025,
+			Provision: "Section 393(1), Table Sl. No. 6(i), of the Income-tax Act, 2025, for a credit or payment from 1 April 2026; section 194C of the Income-tax Act, 1961 before that — deduction of tax at source on payments to contractors.",
+			Note: "This is the one a payment to a building sub-contractor is normally deducted under, with payment code 1023 " +
+				"when the sub-contractor is an individual or HUF and 1024 for anyone else. A company, firm or society must " +
+				"deduct. An individual or HUF deducts only if last year's turnover was above ₹1 crore (business) or ₹50 lakh " +
+				"(profession); below that, leave withholding off. Either threshold is enough on its own. " +
 				"This tool ships no rate and no threshold for it: both depend on the status of the payee, on whether a " +
 				"permanent account number was furnished, and on the finance legislation of the year. Enter the figures " +
 				"your own adviser gave you and record where they came from.",
@@ -158,26 +161,97 @@ func (w Withholding) Validate() error {
 // While this is true every statement is stamped DRAFT.
 func (w Withholding) Unverified() bool { return w.Active && !w.Confirmed }
 
+// NewTaxActFrom is the day the Income-tax Act 2025 took over from the 1961 Act.
+// The earlier of credit or payment decides: up to 31 March 2026 a payment to a
+// contractor is under section 194C, from this day under section 393(1), Table
+// Sl. No. 6(i). Checked 22 December 2026:
+// https://www.incometax.gov.in/iec/foportal/help/all-topics/e-filing-services/tds-compliance
+var NewTaxActFrom = Date{Year: 2026, Month: 4, Day: 1}
+
+// The names of the contractor provision in the two Acts, as a statement label.
+const (
+	ContractorLabel1961 = "TDS u/s 194C"
+	ContractorLabel2025 = "TDS u/s 393(1), Table Sl. No. 6(i)"
+)
+
+// LabelOn is the label for a statement as at a given day. A user who takes the
+// 2025 name still gets the old name on a statement for the old Act's period.
+// Any other label is printed as typed.
+func (w Withholding) LabelOn(on Date) string {
+	if w.Label == ContractorLabel2025 && !on.Zero() && on.Before(NewTaxActFrom) {
+		return ContractorLabel1961
+	}
+	return strings.TrimSpace(w.Label)
+}
+
+// LabelNotice says when the saved label names a section that has been replaced.
+// The label is the user's, so it is never changed for them. Empty when there is
+// nothing to say.
+func (w Withholding) LabelNotice(today Date) string {
+	plain := strings.ToUpper(strings.NewReplacer(" ", "", "-", "").Replace(w.Label))
+	if today.Before(NewTaxActFrom) || !strings.Contains(plain, "194C") {
+		return ""
+	}
+	return fmt.Sprintf("Your withholding label, %q, names section 194C of the Income-tax Act, 1961. Since 1 April 2026 the same rule is section 393(1), Table Sl. No. 6(i), of the Income-tax Act, 2025. With the new label, statements as at 31 March 2026 or earlier go on printing the old one.", w.Label)
+}
+
+// TaxYearStart is the first day of the tax year a day falls in: 1 April in
+// India, 1 January in the Philippines.
+func TaxYearStart(c Currency, on Date) Date {
+	if c == PHP {
+		return Date{Year: on.Year, Month: 1, Day: 1}
+	}
+	if on.Month < 4 {
+		return Date{Year: on.Year - 1, Month: 4, Day: 1}
+	}
+	return Date{Year: on.Year, Month: 4, Day: 1}
+}
+
+// TaxedBase is how much of one tax year's payments the thresholds bring in.
+// Either one is enough. A payment above the per-payment threshold is taxed on
+// its own. Once the year's total is above the year threshold every payment of
+// the year is taxed, the earlier ones too. With no threshold set, everything is.
+// The rule for contractors in India, before and after 1 April 2026:
+// https://taxgst.in/tds-on-contractors-section-194c-rate-threshold/
+func (w Withholding) TaxedBase(payments []Money) (Money, error) {
+	var total, single Money
+	var err error
+	for _, p := range payments {
+		if total, err = AddMoney(total, p); err != nil {
+			return 0, err
+		}
+		if w.PerPaymentThreshold > 0 && p > w.PerPaymentThreshold {
+			single += p
+		}
+	}
+	if (w.PerPaymentThreshold == 0 && w.YearThreshold == 0) || (w.YearThreshold > 0 && total > w.YearThreshold) {
+		return max(total, 0), nil
+	}
+	return single, nil
+}
+
 // Due works out what the user's own figures say should be withheld from a
-// payout of this size, given what the contractor has already been credited in
-// the year. It returns the amount and the reason, and the reason always names
-// the user's figures rather than any authority's, because they are the user's.
-func (w Withholding) Due(gross, yearToDateGross Money) (Money, string, error) {
+// payout of this size, given the contractor's earlier payments in the tax
+// year. It returns the amount and the reason, and the reason always names the
+// user's figures rather than any authority's, because they are the user's.
+func (w Withholding) Due(gross Money, earlier []Money) (Money, string, error) {
 	if !w.Active || w.BasisPoints == 0 || gross <= 0 {
 		return 0, "no withholding is configured", nil
 	}
-	total, err := AddMoney(yearToDateGross, gross)
+	before, err := w.TaxedBase(earlier)
 	if err != nil {
 		return 0, "", err
 	}
-	if w.YearThreshold > 0 && total < w.YearThreshold {
-		return 0, fmt.Sprintf("below the year threshold you set (%s credited this year against a threshold of %s) — %s",
-			total, w.YearThreshold, CheckCurrentRules), nil
+	base, err := w.TaxedBase(append(append([]Money{}, earlier...), gross))
+	if err != nil {
+		return 0, "", err
 	}
-	if w.PerPaymentThreshold > 0 && gross < w.PerPaymentThreshold && (w.YearThreshold == 0 || total < w.YearThreshold) {
-		return 0, fmt.Sprintf("below the per-payment threshold you set (%s) — %s", w.PerPaymentThreshold, CheckCurrentRules), nil
+	base -= before
+	if base <= 0 {
+		return 0, fmt.Sprintf("within the thresholds you set (%s for one payment, %s for the tax year; 0.00 means none) — %s",
+			w.PerPaymentThreshold, w.YearThreshold, CheckCurrentRules), nil
 	}
-	amount, err := ApplyRate(gross, w.BasisPoints)
+	amount, err := ApplyRate(base, w.BasisPoints)
 	if err != nil {
 		return 0, "", err
 	}
@@ -189,8 +263,12 @@ func (w Withholding) Due(gross, yearToDateGross Money) (Money, string, error) {
 	if source == "" {
 		source = "no source recorded"
 	}
-	return amount, fmt.Sprintf("%s at %s on this payout, at the rate you set (%s) — %s",
-		label, FormatBasisPoints(w.BasisPoints), source, CheckCurrentRules), nil
+	caughtUp := ""
+	if base > gross {
+		caughtUp = fmt.Sprintf(" and on %s paid earlier in the tax year, because the year threshold is passed", base-gross)
+	}
+	return amount, fmt.Sprintf("%s at %s on this payout%s, at the rate you set (%s) — %s",
+		label, FormatBasisPoints(w.BasisPoints), caughtUp, source, CheckCurrentRules), nil
 }
 
 // FormatBasisPoints renders a rate the way it is quoted: 500 reads 5%, 750

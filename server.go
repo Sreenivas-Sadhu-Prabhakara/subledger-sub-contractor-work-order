@@ -94,6 +94,10 @@ type stateResponse struct {
 	Currencies  []currencyInfo              `json:"currencies"`
 	Hooks       []subledger.WithholdingHook `json:"withholdingHooks"`
 	Limits      limitsInfo                  `json:"limits"`
+	// LabelNotice is set when the saved withholding label names a replaced
+	// section; NewLabel is the label the user can take instead.
+	LabelNotice string `json:"labelNotice"`
+	NewLabel    string `json:"newLabel"`
 }
 
 type limitsInfo struct {
@@ -131,6 +135,7 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 	}
 	s.store.Read(func(ledger *subledger.Register) {
 		out.Settings = ledger.Settings
+		out.LabelNotice, out.NewLabel = ledger.Settings.Withholding.LabelNotice(subledger.Today()), subledger.ContractorLabel2025
 		out.Contractors = append(out.Contractors, ledger.Contractors...)
 		out.Orders = append(out.Orders, ledger.Orders...)
 	})
@@ -337,7 +342,8 @@ type withholdingResponse struct {
 // handleWithholding prices the user's own withholding figures against a payout.
 // It never asserts a rate: the figures are the user's, the reason says so, and
 // an unconfirmed figure comes back with a warning attached rather than a clean
-// number.
+// number. gross is the payout being priced; from and to bound the contractor's
+// earlier payments, from the start of the tax year unless from says otherwise.
 func (s *Server) handleWithholding(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 	gross, err := subledger.ParseMoney(query.Get("gross"))
@@ -362,13 +368,25 @@ func (s *Server) handleWithholding(w http.ResponseWriter, r *http.Request) {
 	s.store.Read(func(ledger *subledger.Register) {
 		withholding := ledger.Settings.Withholding
 		out.Active, out.Confirmed, out.Unverified = withholding.Active, withholding.Confirmed, withholding.Unverified()
+		on := to
+		if on.Zero() {
+			on = subledger.Today()
+		}
+		withholding.Label = withholding.LabelOn(on)
+		if from.Zero() {
+			from = subledger.TaxYearStart(ledger.Settings.Currency, on)
+		}
+		var earlier []subledger.Money
 		if contractor != "" {
 			out.YearToDate, failure = ledger.YearToDateGross(contractor, from, to)
 			if failure != nil {
 				return
 			}
+			if earlier, failure = ledger.EarlierPayments(contractor, from, to); failure != nil {
+				return
+			}
 		}
-		out.Amount, out.Reason, failure = withholding.Due(gross, out.YearToDate)
+		out.Amount, out.Reason, failure = withholding.Due(gross, earlier)
 	})
 	if failure != nil {
 		writeError(w, http.StatusBadRequest, failure)

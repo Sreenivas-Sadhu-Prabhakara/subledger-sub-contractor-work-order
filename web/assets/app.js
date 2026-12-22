@@ -644,7 +644,7 @@
     hooks.textContent = "";
     hooks.appendChild(el("strong", null, "This tool ships no rate and no threshold. "));
     hooks.appendChild(document.createTextNode(
-      "Two real provisions are named here so you know what to look up; neither carries a figure, because the figures move. "));
+      "Two real provisions are named here so you know what to look up; neither carries a rate or a payment threshold, because those move. "));
     (state.withholdingHooks || []).forEach(function (hook) {
       hooks.appendChild(document.createElement("br"));
       hooks.appendChild(el("strong", null, hook.market + " — " + hook.label + ": "));
@@ -652,8 +652,14 @@
     });
   }
 
+  function useNewLabel() {
+    renderSettings(); // saved figures only, not half-typed ones
+    $("w-label").value = state.newLabel;
+    saveSettings();
+  }
+
   function saveSettings(event) {
-    event.preventDefault();
+    if (event) { event.preventDefault(); }
     var rate = Math.round(parseFloat($("w-rate").value || "0") * 100);
     if (isNaN(rate)) { rate = 0; }
     api("PUT", "/api/settings", {
@@ -689,6 +695,8 @@
   }
 
   function applyState() {
+    $("lawnote").hidden = !state.labelNotice;
+    text($("lawnote").firstElementChild, state.labelNotice);
     (state.currencies || []).forEach(function (c) { if (c.code === state.settings.currency) { currency = c; } });
     text($("data-file"), state.dataFile);
     var options = orderOptions();
@@ -724,6 +732,7 @@
   $("order-form").addEventListener("submit", issueOrder);
   $("contractor-form").addEventListener("submit", addContractor);
   $("settings-form").addEventListener("submit", saveSettings);
+  $("new-label").addEventListener("click", useNewLabel);
   $("add-item").addEventListener("click", addItemRow);
   $("o-retention").addEventListener("input", function () {
     $("f-retention-event").hidden = !(parseFloat($("o-retention").value || "0") > 0);

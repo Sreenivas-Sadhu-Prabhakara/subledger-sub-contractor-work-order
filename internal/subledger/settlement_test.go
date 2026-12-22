@@ -312,9 +312,9 @@ func TestWithholdingAssertsNoRateOfItsOwn(t *testing.T) {
 		}
 	}
 
-	w := Withholding{Active: true, Label: "TDS u/s 194C", BasisPoints: 200,
+	w := Withholding{Active: true, Label: ContractorLabel2025, BasisPoints: 200,
 		PerPaymentThreshold: mustMoney("30000"), Source: "our CA's note of 1 April 2026"}
-	amount, reason, err := w.Due(mustMoney("50000"), 0)
+	amount, reason, err := w.Due(mustMoney("50000"), nil)
 	if err != nil {
 		t.Fatalf("Due: %v", err)
 	}
@@ -327,14 +327,14 @@ func TestWithholdingAssertsNoRateOfItsOwn(t *testing.T) {
 
 	// Below the user's own threshold nothing is withheld, and the reason says
 	// which threshold and whose it is.
-	amount, reason, err = w.Due(mustMoney("12000"), 0)
+	amount, reason, err = w.Due(mustMoney("12000"), nil)
 	if err != nil {
 		t.Fatalf("Due: %v", err)
 	}
 	if amount != 0 {
 		t.Errorf("below the threshold %s was withheld", amount)
 	}
-	if !strings.Contains(reason, "threshold you set") {
+	if !strings.Contains(reason, "thresholds you set") {
 		t.Errorf("the reason reads %q", reason)
 	}
 }
@@ -447,5 +447,80 @@ func TestYearToDateGrossIsSummedOverTheUsersOwnWindow(t *testing.T) {
 	}
 	if other, _ := r.YearToDateGross("SC-07", Date{}, Date{}); other != 0 {
 		t.Errorf("a different contractor's work was counted: %s", other)
+	}
+}
+
+// Payments to a contractor in India: 1%, on a single payment above 30,000 or a
+// tax year above 1,00,000. Either is enough.
+func TestEitherThresholdIsEnough(t *testing.T) {
+	w := Withholding{Active: true, Label: ContractorLabel2025, BasisPoints: 100,
+		PerPaymentThreshold: mustMoney("30000"), YearThreshold: mustMoney("100000")}
+	cases := []struct {
+		name    string
+		gross   string
+		earlier []Money
+		want    string
+	}{
+		{"one payment above its limit, the year far below", "40000", nil, "400"},
+		{"exactly the single limit", "30000", nil, "0"},
+		{"one rupee above it", "30001", nil, "300.01"},
+		{"exactly the year limit", "30000", []Money{mustMoney("40000"), mustMoney("30000")}, "0"},
+		// 1 + the 60,000 never taxed; the 40,000 was taxed when it was paid.
+		{"one rupee above the year limit", "1", []Money{mustMoney("40000"), mustMoney("30000"), mustMoney("30000")}, "600.01"},
+		{"after the year limit, only this payment", "10000", []Money{mustMoney("60000"), mustMoney("60000")}, "100"},
+	}
+	for _, c := range cases {
+		got, reason, err := w.Due(mustMoney(c.gross), c.earlier)
+		if err != nil || got != mustMoney(c.want) {
+			t.Errorf("%s: %s, want %s (%s, %v)", c.name, got, c.want, reason, err)
+		}
+	}
+}
+
+func TestEarlierPaymentsAreSplitWhereMoneyWentOut(t *testing.T) {
+	r := fixture(t)
+	mustAppend(t, r, measure("A", "10", "2026-06-10"), fixtureToday)
+	mustAppend(t, r, measure("A", "20", "2026-06-11"), fixtureToday)
+	mustAppend(t, r, Entry{Order: "WO-21", Kind: KindPayment, Amount: mustMoney("5000"), On: day("2026-06-12")}, fixtureToday)
+	third := mustAppend(t, r, measure("A", "30", "2026-06-13"), fixtureToday)
+	got, err := r.EarlierPayments("sc-04", day("2026-04-01"), day("2027-03-31"))
+	if err != nil || len(got) != 2 || got[0] != mustMoney("7215") || got[1] != mustMoney("7215") {
+		t.Fatalf("payments %v, %v", got, err)
+	}
+	if _, err := r.Reverse(third.Seq, "measured twice", day(fixtureToday)); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ = r.EarlierPayments("sc-04", day("2026-04-01"), day("2027-03-31")); len(got) != 2 || got[1] != 0 {
+		t.Errorf("a cancelled measurement still counts: %v", got)
+	}
+}
+
+func TestTheTaxYearStartsWhereTheMarketStartsIt(t *testing.T) {
+	for _, c := range []struct {
+		currency Currency
+		on, want string
+	}{{INR, "2026-03-31", "2025-04-01"}, {INR, "2026-04-01", "2026-04-01"}, {PHP, "2026-03-31", "2026-01-01"}} {
+		if got := TaxYearStart(c.currency, day(c.on)); got != day(c.want) {
+			t.Errorf("%s on %s: %s, want %s", c.currency, c.on, got, c.want)
+		}
+	}
+}
+
+func TestTheLabelFollowsTheAct(t *testing.T) {
+	r := fixture(t)
+	r.Settings.Withholding = Withholding{Active: true, Label: ContractorLabel2025, BasisPoints: 100}
+	for on, want := range map[string]string{"2026-03-31": `"TDS u/s 194C"`, "2026-04-01": `"TDS u/s 393(1), Table Sl. No. 6(i)"`} {
+		if s := mustSettle(t, r, "WO-21", on); !strings.Contains(s.DraftReasons[0], want) {
+			t.Errorf("%s: %s", on, s.DraftReasons[0])
+		}
+	}
+
+	// A saved label is never changed for the user; they are told.
+	old := Withholding{Label: "TDS u/s 194C"}
+	if old.LabelOn(day("2026-12-22")) != "TDS u/s 194C" {
+		t.Error("the user's own label was changed")
+	}
+	if old.LabelNotice(day("2026-03-31")) != "" || old.LabelNotice(day("2026-04-01")) == "" {
+		t.Error("the notice does not start on 1 April 2026")
 	}
 }

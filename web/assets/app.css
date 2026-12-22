@@ -9,6 +9,11 @@ h3 { font-size: .98rem; margin: 22px 0 10px; color: var(--ink-2); }
   background: var(--surface-2); border: 1px solid var(--line); border-left: 3px solid var(--ok); }
 .flash[data-bad="true"] { border-left-color: var(--bad); color: var(--ink); }
 
+.lawnote { border: 1px solid var(--line); border-left: 3px solid var(--warn); border-radius: 9px;
+  background: var(--surface-2); padding: 12px 14px; margin: 0 0 16px; font-size: .88rem; }
+.lawnote p { margin: 0 0 10px; max-width: 76ch; }
+@media print { .lawnote { display: none; } }
+
 /* the board */
 .wo { border: 1px solid var(--line); border-radius: var(--radius); padding: 15px 17px; margin-bottom: 12px;
   background: var(--surface); border-left: 4px solid var(--line-2); }

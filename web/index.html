@@ -31,7 +31,7 @@
     <p class="lede">Petty contractors work on rates agreed out loud, take cash advances against work nobody has measured yet, and have five per cent held back from every bill. This makes the work order the written record, keeps advances in their own account, and derives every balance by replaying the entries — so a rate changed in July cannot rewrite what was earned in May.</p>
     <div class="who">
       <span class="pill">Builders, main contractors, site offices</span>
-      <span class="pill reg">TDS s.194C (IN) · EWT per RR 2-98 (PH) — rates are yours to enter</span>
+      <span class="pill reg">TDS s.393(1) (IN) · EWT per RR 2-98 (PH) — rates are yours to enter</span>
       <span class="pill">Runs on your machine, append-only</span>
     </div>
   </section>
@@ -46,6 +46,10 @@
   </nav>
 
   <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+  <div class="lawnote" id="lawnote" hidden>
+    <p></p>
+    <button class="btn ghost" type="button" id="new-label">Use the new label</button>
+  </div>
 
   <!-- ───────── panel ───────── -->
   <section class="card panel" id="panel-panel">
@@ -251,7 +255,7 @@
       <div class="row2">
         <div class="field">
           <label for="w-label">Label on the statement</label>
-          <input type="text" id="w-label" placeholder="TDS u/s 194C">
+          <input type="text" id="w-label" placeholder="TDS u/s 393(1), Table Sl. No. 6(i)">
         </div>
         <div class="field">
           <label for="w-rate">Rate <span class="hint">check current rules</span></label>
@@ -260,11 +264,11 @@
       </div>
       <div class="row2">
         <div class="field">
-          <label for="w-per">Per-payment threshold <span class="hint">check current rules; 0 for none</span></label>
+          <label for="w-per">Per-payment threshold <span class="hint">check current rules; 0 for none; one payment above it is enough</span></label>
           <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="w-per" inputmode="decimal" placeholder="0"></div>
         </div>
         <div class="field">
-          <label for="w-year">Threshold for the year <span class="hint">check current rules; 0 for none</span></label>
+          <label for="w-year">Threshold for the tax year <span class="hint">check current rules; 0 for none</span></label>
           <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="w-year" inputmode="decimal" placeholder="0"></div>
         </div>
       </div>

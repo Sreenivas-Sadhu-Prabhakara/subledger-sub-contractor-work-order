@@ -573,6 +573,50 @@ func (r *Register) EarnedOnItem(order, item string) (Money, error) {
 	return total, nil
 }
 
+// EarlierPayments splits the work measured for a contractor, across all their
+// orders within a window, into the payments it was paid out in: each is the work
+// measured since the last payment to them that still stands. That is what
+// withholding thresholds are tested against. A reversal comes off the payment
+// its measurement was in.
+func (r *Register) EarlierPayments(contractor string, from, to Date) ([]Money, error) {
+	contractor = NormaliseCode(contractor)
+	entries := append([]Entry{}, r.Entries...)
+	sort.SliceStable(entries, func(i, j int) bool { return entries[i].On.Before(entries[j].On) })
+	out := []Money{}
+	open := false
+	in := map[int]int{} // line number to payment
+	for _, e := range entries {
+		if !e.On.Within(from, to) {
+			continue
+		}
+		if order, ok := r.Order(e.Order); !ok || order.Contractor != contractor {
+			continue
+		}
+		if e.Kind == KindPayment && e.Corrects == 0 {
+			if _, reversed := r.Reversed(e.Seq); !reversed {
+				open = false
+			}
+		}
+		if e.Kind != KindMeasure {
+			continue
+		}
+		at, known := in[e.Corrects]
+		if !known {
+			if !open {
+				out, open = append(out, 0), true
+			}
+			at = len(out) - 1
+		}
+		in[e.Seq] = at
+		sum, err := AddMoney(out[at], e.Amount)
+		if err != nil {
+			return nil, err
+		}
+		out[at] = sum
+	}
+	return out, nil
+}
+
 // YearToDateGross is what has been certified to a contractor across all their
 // orders within a window, which is what a withholding threshold is tested
 // against. The window is the user's own: a financial year does not start on
